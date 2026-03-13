@@ -168,16 +168,30 @@ def level_up_player(user_id: int):
     player = get_player(user_id)
     if not player:
         return False
-    exp_needed = 100 * player["level"]
+    exp_needed = 80 + player["level"] * 40
     if player["exp"] >= exp_needed:
+        cls = player.get('class', 'warrior')
+        hp_gain = 12
+        atk_gain = 2
+        def_gain = 1
+        if cls == 'warrior':
+            hp_gain = 18
+            def_gain = 2
+        elif cls == 'mage':
+            atk_gain = 4
+            hp_gain = 8
+        elif cls == 'archer':
+            atk_gain = 3
+            hp_gain = 12
+        new_max_hp = player["max_hp"] + hp_gain
         update_player(
             user_id,
             level=player["level"] + 1,
             exp=player["exp"] - exp_needed,
-            max_hp=player["max_hp"] + 20,
-            hp=player["max_hp"] + 20,  # heal on level up
-            attack=player["attack"] + 3,
-            defense=player["defense"] + 2,
+            max_hp=new_max_hp,
+            hp=new_max_hp,
+            attack=player["attack"] + atk_gain,
+            defense=player["defense"] + def_gain,
         )
         return True
     return False
