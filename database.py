@@ -3,6 +3,7 @@
 """Database layer — supports PostgreSQL (DATABASE_URL) with SQLite fallback."""
 
 import os, logging
+from bot import CLASSES # CLASSES will be imported here
 
 logger = logging.getLogger(__name__)
 
@@ -126,8 +127,8 @@ def init_db():
     logger.info(f"DB initialized ({'PostgreSQL' if USE_PG else 'SQLite'})")
 
 # ── Player CRUD ──
-def create_player(user_id: int, username: str, selected_class: str, classes: dict):
-    c = classes[selected_class]
+def create_player(user_id: int, username: str, selected_class: str):
+    c = CLASSES[selected_class]
     conn = get_conn()
     cur = conn.cursor()
     if USE_PG:
@@ -173,25 +174,20 @@ def update_player(user_id: int, **kwargs):
     cur.close()
     conn.close()
 
+
 def level_up_player(user_id: int):
     player = get_player(user_id)
     if not player:
         return False
-    exp_needed = 80 + player["level"] * 40
+    current_level = player["level"]
+    exp_needed = 80 + current_level * 40
     if player["exp"] >= exp_needed:
-        cls = player.get('class', 'warrior')
-        hp_gain = 12
-        atk_gain = 2
-        def_gain = 1
-        if cls == 'warrior':
-            hp_gain = 18
-            def_gain = 2
-        elif cls == 'mage':
-            atk_gain = 4
-            hp_gain = 8
-        elif cls == 'archer':
-            atk_gain = 3
-            hp_gain = 12
+        cls_info = CLASSES[player["class"]]
+        level_bonuses = cls_info.get("level_bonuses", {}).get(current_level + 1, {})
+
+        hp_gain = level_bonuses.get("hp", 0)
+        atk_gain = level_bonuses.get("attack", 0)
+        def_gain = level_bonuses.get("defense", 0)
         new_max_hp = player["max_hp"] + hp_gain
         update_player(
             user_id,
