@@ -265,7 +265,7 @@ async def main_menu_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not player:
         await safe_edit(query, "Нет персонажа. Жми /start", None)
         return
-    await safe_edit(query, menu_text(player), menu_kb())
+    await send_photo(query.message.chat, 'main_menu', menu_text(player), menu_kb(), old_msg=query.message)
 
 # ══════════════════════════════════════════
 # Stats
@@ -336,15 +336,8 @@ async def inventory_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
 # ══════════════════════════════════════════
 # Shop
 # ══════════════════════════════════════════
-async def shop_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    query = update.callback_query
-    await query.answer()
-    player = get_player(query.from_user.id)
-    if not player:
-        await safe_edit(query, "Нет персонажа. Жми /start", None)
-        return
-
-    text = (
+def shop_text(player):
+    return (
         f"🛒 <b>Магазин</b>\n"
         f"💰 У тебя: {player['gold']} золота\n\n"
         f"<b>Расходники:</b>\n"
@@ -360,7 +353,9 @@ async def shop_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🛡 Кольчуга — 250 💰 (+10 DEF)\n"
         f"🛡 Теневая броня — 700 💰 (+18 DEF)"
     )
-    buttons = [
+
+def shop_buttons():
+    return InlineKeyboardMarkup([
         [InlineKeyboardButton("🧪 Зелье 30💰", callback_data="buy_health_potion"),
          InlineKeyboardButton("🧪 Большое 80💰", callback_data="buy_big_potion")],
         [InlineKeyboardButton("⚡ Эликсир 60💰", callback_data="buy_power_elixir")],
@@ -371,8 +366,16 @@ async def shop_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
          InlineKeyboardButton("🛡 Кольч. 250💰", callback_data="buy_chain_mail")],
         [InlineKeyboardButton("🛡 Тень 700💰", callback_data="buy_shadow_plate")],
         [InlineKeyboardButton("↩️ Меню", callback_data="main_menu")],
-    ]
-    await safe_edit(query, text, InlineKeyboardMarkup(buttons))
+    ])
+
+async def shop_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    query = update.callback_query
+    await query.answer()
+    player = get_player(query.from_user.id)
+    if not player:
+        await safe_edit(query, "Нет персонажа. Жми /start", None)
+        return
+    await send_photo(query.message.chat, 'shop', shop_text(player), shop_buttons(), old_msg=query.message)
 
 async def buy_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
@@ -416,38 +419,10 @@ async def buy_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         update_player(uid, gold=new_gold, armor=item_id)
         await query.answer(f"✅ Экипировал {item['name']}!", show_alert=True)
 
-    # Refresh shop
+    # Refresh shop — edit caption since it's a photo message
     player = get_player(uid)
-    text = (
-        f"🛒 <b>Магазин</b>\n"
-        f"💰 У тебя: {player['gold']} золота\n\n"
-        f"<b>Расходники:</b>\n"
-        f"🧪 Зелье здоровья — 30 💰\n"
-        f"🧪 Большое зелье — 80 💰\n"
-        f"⚡ Эликсир силы — 60 💰\n\n"
-        f"<b>Оружие:</b>\n"
-        f"🗡️ Железный меч — 100 💰 (+5 ATK)\n"
-        f"⚔️ Тёмный клинок — 300 💰 (+12 ATK)\n"
-        f"🔥 Убийца драконов — 800 💰 (+22 ATK)\n\n"
-        f"<b>Броня:</b>\n"
-        f"🛡 Кожаная броня — 80 💰 (+4 DEF)\n"
-        f"🛡 Кольчуга — 250 💰 (+10 DEF)\n"
-        f"🛡 Теневая броня — 700 💰 (+18 DEF)"
-    )
-    buttons = [
-        [InlineKeyboardButton("🧪 Зелье 30💰", callback_data="buy_health_potion"),
-         InlineKeyboardButton("🧪 Большое 80💰", callback_data="buy_big_potion")],
-        [InlineKeyboardButton("⚡ Эликсир 60💰", callback_data="buy_power_elixir")],
-        [InlineKeyboardButton("🗡️ Меч 100💰", callback_data="buy_iron_sword"),
-         InlineKeyboardButton("⚔️ Клинок 300💰", callback_data="buy_dark_blade")],
-        [InlineKeyboardButton("🔥 Убийца 800💰", callback_data="buy_dragon_slayer")],
-        [InlineKeyboardButton("🛡 Кожа 80💰", callback_data="buy_leather_armor"),
-         InlineKeyboardButton("🛡 Кольч. 250💰", callback_data="buy_chain_mail")],
-        [InlineKeyboardButton("🛡 Тень 700💰", callback_data="buy_shadow_plate")],
-        [InlineKeyboardButton("↩️ Меню", callback_data="main_menu")],
-    ]
     try:
-        await query.edit_message_text(text, parse_mode='HTML', reply_markup=InlineKeyboardMarkup(buttons))
+        await query.edit_message_caption(caption=shop_text(player), parse_mode='HTML', reply_markup=shop_buttons())
     except TelegramError:
         pass
 
@@ -480,10 +455,11 @@ async def rest_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"❤️ {player['hp']}/{player['max_hp']}  {hp_bar(player['hp'], player['max_hp'])}\n"
         f"💰 −{cost} золота"
     )
-    await safe_edit(query, text, InlineKeyboardMarkup([
+    rest_kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("⚔️ В бой!", callback_data="adventure")],
         [InlineKeyboardButton("↩️ Меню", callback_data="main_menu")],
-    ]))
+    ])
+    await send_photo(query.message.chat, 'rest', text, rest_kb, old_msg=query.message)
 
 # ══════════════════════════════════════════
 # Adventure — location select
@@ -510,7 +486,7 @@ async def adventure_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🗺 <b>Куда идём?</b>\n\n"
         f"Ур. {lvl}  ❤️ {player['hp']}/{player['max_hp']}  💰 {player['gold']}"
     )
-    await safe_edit(query, text, InlineKeyboardMarkup(buttons))
+    await send_photo(query.message.chat, 'battle_arena', text, InlineKeyboardMarkup(buttons), old_msg=query.message)
 
 async def locked_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query = update.callback_query
