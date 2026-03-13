@@ -3,7 +3,6 @@
 """Database layer — supports PostgreSQL (DATABASE_URL) with SQLite fallback."""
 
 import os, logging
-from bot import CLASSES # CLASSES will be imported here
 
 logger = logging.getLogger(__name__)
 
@@ -12,18 +11,9 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 USE_PG = DATABASE_URL.startswith("postgres")
 
 if USE_PG:
-    try:
-        import psycopg2
-        import psycopg2.extras
-    except ImportError:
-        # Fallback to sqlite if psycopg2 is not available even if DATABASE_URL is set
-        # This prevents the bot from crashing if dependencies are missing
-        logger.error("psycopg2 not found, falling back to SQLite")
-        USE_PG = False
-        import sqlite3
-    
-    if USE_PG and DATABASE_URL.startswith("postgres://"):
-        # Railway sometimes gives postgres:// but psycopg2 needs postgresql://
+    import psycopg2, psycopg2.extras
+    # Railway sometimes gives postgres:// but psycopg2 needs postgresql://
+    if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 else:
     import sqlite3
@@ -127,8 +117,8 @@ def init_db():
     logger.info(f"DB initialized ({'PostgreSQL' if USE_PG else 'SQLite'})")
 
 # ── Player CRUD ──
-def create_player(user_id: int, username: str, selected_class: str):
-    c = CLASSES[selected_class]
+def create_player(user_id: int, username: str, selected_class: str, classes: dict):
+    c = classes[selected_class]
     conn = get_conn()
     cur = conn.cursor()
     if USE_PG:
@@ -174,20 +164,25 @@ def update_player(user_id: int, **kwargs):
     cur.close()
     conn.close()
 
-
 def level_up_player(user_id: int):
     player = get_player(user_id)
     if not player:
         return False
-    current_level = player["level"]
-    exp_needed = 80 + current_level * 40
+    exp_needed = 80 + player["level"] * 40
     if player["exp"] >= exp_needed:
-        cls_info = CLASSES[player["class"]]
-        level_bonuses = cls_info.get("level_bonuses", {}).get(current_level + 1, {})
-
-        hp_gain = level_bonuses.get("hp", 0)
-        atk_gain = level_bonuses.get("attack", 0)
-        def_gain = level_bonuses.get("defense", 0)
+        cls = player.get('class', 'warrior')
+        hp_gain = 12
+        atk_gain = 2
+        def_gain = 1
+        if cls == 'warrior':
+            hp_gain = 18
+            def_gain = 2
+        elif cls == 'mage':
+            atk_gain = 4
+            hp_gain = 8
+        elif cls == 'archer':
+            atk_gain = 3
+            hp_gain = 12
         new_max_hp = player["max_hp"] + hp_gain
         update_player(
             user_id,
