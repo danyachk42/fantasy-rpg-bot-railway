@@ -32,7 +32,7 @@ IMAGES = {
     'main_menu': 'images/main_menu.jpg',
     'class_warrior': 'images/class_warrior.jpg',
     'class_mage': 'images/class_mage.jpg',
-    'class_ranger': 'images/class_ranger.jpg',
+    'class_archer': 'images/class_archer.jpg',
     'enemy_skeleton': 'images/enemy_skeleton.jpg',
     'enemy_dark_knight': 'images/enemy_dark_knight.jpg',
     'enemy_necromancer': 'images/enemy_necromancer.jpg',
@@ -104,7 +104,7 @@ CLASSES = {
             'Стабильный класс для среднего уровня.\n'
             'Точные выстрелы света пронзают тьму.'
         ),
-        'image': 'class_ranger'
+        'image': 'class_archer'
     }
 }
 
