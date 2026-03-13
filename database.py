@@ -11,9 +11,18 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 USE_PG = DATABASE_URL.startswith("postgres")
 
 if USE_PG:
-    import psycopg2, psycopg2.extras
-    # Railway sometimes gives postgres:// but psycopg2 needs postgresql://
-    if DATABASE_URL.startswith("postgres://"):
+    try:
+        import psycopg2
+        import psycopg2.extras
+    except ImportError:
+        # Fallback to sqlite if psycopg2 is not available even if DATABASE_URL is set
+        # This prevents the bot from crashing if dependencies are missing
+        logger.error("psycopg2 not found, falling back to SQLite")
+        USE_PG = False
+        import sqlite3
+    
+    if USE_PG and DATABASE_URL.startswith("postgres://"):
+        # Railway sometimes gives postgres:// but psycopg2 needs postgresql://
         DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
 else:
     import sqlite3
