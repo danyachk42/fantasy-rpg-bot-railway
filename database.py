@@ -73,7 +73,6 @@ def init_db():
         with get_conn() as conn:
             with conn.cursor() as cur:
                 if USE_PG:
-                    print(f"[DEBUG] Attempting to initialize PostgreSQL database. DATABASE_URL: {DATABASE_URL}")
                     logger.info(f"Attempting to initialize PostgreSQL database. DATABASE_URL: {DATABASE_URL}")
                     cur.execute("""
                         CREATE TABLE IF NOT EXISTS players (
@@ -88,12 +87,11 @@ def init_db():
                             defense INTEGER NOT NULL,
                             gold INTEGER DEFAULT 0,
                             artifacts INTEGER DEFAULT 0,
-                            weapon TEXT DEFAULT 
-                            armor TEXT DEFAULT 
+                            weapon TEXT DEFAULT '' ,
+                            armor TEXT DEFAULT '' ,
                             created_at TIMESTAMP DEFAULT NOW()
                         )
                     """)
-                    print("[DEBUG] Executed CREATE TABLE IF NOT EXISTS players for PostgreSQL.")
                     logger.info("Executed CREATE TABLE IF NOT EXISTS players for PostgreSQL.")
                     cur.execute("""
                         CREATE TABLE IF NOT EXISTS inventory (
@@ -103,7 +101,6 @@ def init_db():
                             PRIMARY KEY (user_id, item_id)
                         )
                     """)
-                    print("[DEBUG] Executed CREATE TABLE IF NOT EXISTS inventory for PostgreSQL.")
                     logger.info("Executed CREATE TABLE IF NOT EXISTS inventory for PostgreSQL.")
                 else:
                     logger.info("Attempting to initialize SQLite database.")
@@ -120,8 +117,8 @@ def init_db():
                             defense INTEGER NOT NULL,
                             gold INTEGER DEFAULT 0,
                             artifacts INTEGER DEFAULT 0,
-                            weapon TEXT DEFAULT 
-                            armor TEXT DEFAULT 
+                            weapon TEXT DEFAULT '' ,
+                            armor TEXT DEFAULT '' ,
                             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                         )
                     """)
@@ -156,9 +153,7 @@ def init_db():
                         logger.warning("Column 'armor' already exists in SQLite.")
                     else:
                         raise
-            print(f"[DEBUG] DB initialized successfully ({\'PostgreSQL\' if USE_PG else \'SQLite\'}).")
             logger.info(f"DB initialized successfully ({\'PostgreSQL\' if USE_PG else \'SQLite\'}).")  except Exception as e:
-        print(f"[DEBUG] Error initializing database: {e}")
         logger.error(f"Error initializing database: {e}")
 
 # ── Player CRUD ──
