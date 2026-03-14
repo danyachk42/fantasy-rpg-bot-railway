@@ -1003,6 +1003,13 @@ def main():
         logger.error("BOT_TOKEN not set!")
         exit(1)
 
+    # Verify database configuration
+    if database.USE_PG and not database.DATABASE_URL:
+        logger.error("DATABASE_URL not set for PostgreSQL!")
+        exit(1)
+    elif not database.USE_PG:
+        logger.warning("Using SQLite database. Ensure this is intended for production.")
+
     app = Application.builder().token(token).build()
 
     app.add_handler(CommandHandler("start", start))
