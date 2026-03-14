@@ -135,25 +135,27 @@ def init_db():
 
                 # Migrate: add weapon/armor columns if missing
                 try:
-                    cur.execute("ALTER TABLE players ADD COLUMN weapon TEXT DEFAULT 
-                except (psycopg2.errors.DuplicateColumn, sqlite3.OperationalError) as e:
-                    if USE_PG and isinstance(e, psycopg2.errors.DuplicateColumn):
-                        logger.warning("Column 'weapon' already exists in PostgreSQL.")
-                    elif not USE_PG and "duplicate column name" in str(e):
-                        logger.warning("Column 'weapon' already exists in SQLite.")
+                    cur.execute("ALTER TABLE players ADD COLUMN weapon TEXT DEFAULT ''")
+                except Exception as e:
+                    if "already exists" in str(e) or "duplicate column" in str(e).lower():
+                        logger.warning("Column 'weapon' already exists.")
+                        if USE_PG:
+                            conn.rollback()
                     else:
                         raise
 
                 try:
-                    cur.execute("ALTER TABLE players ADD COLUMN armor TEXT DEFAULT 
-                except (psycopg2.errors.DuplicateColumn, sqlite3.OperationalError) as e:
-                    if USE_PG and isinstance(e, psycopg2.errors.DuplicateColumn):
-                        logger.warning("Column 'armor' already exists in PostgreSQL.")
-                    elif not USE_PG and "duplicate column name" in str(e):
-                        logger.warning("Column 'armor' already exists in SQLite.")
+                    cur.execute("ALTER TABLE players ADD COLUMN armor TEXT DEFAULT ''")
+                except Exception as e:
+                    if "already exists" in str(e) or "duplicate column" in str(e).lower():
+                        logger.warning("Column 'armor' already exists.")
+                        if USE_PG:
+                            conn.rollback()
                     else:
                         raise
-            logger.info(f"DB initialized successfully ({\'PostgreSQL\' if USE_PG else \'SQLite\'}).")  except Exception as e:
+
+            logger.info(f"DB initialized successfully ({'PostgreSQL' if USE_PG else 'SQLite'}).")
+    except Exception as e:
         logger.error(f"Error initializing database: {e}")
 
 # ── Player CRUD ──
